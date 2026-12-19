@@ -38,6 +38,20 @@ test('removes a dangling symlink instead of reporting it as missing', () => {
   fs.rmSync(dir, { recursive: true });
 });
 
+test('removes a symlink passed with a trailing slash without deleting its target contents', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hakai-cli-'));
+  const outside = path.join(dir, 'fora');
+  fs.mkdirSync(outside);
+  fs.writeFileSync(path.join(outside, 'importante.txt'), 'keep');
+  const link = path.join(dir, 'link');
+  fs.symlinkSync(outside, link, 'dir');
+  const res = run(link + path.sep);
+  assert.strictEqual(res.status, 0, res.stderr);
+  assert.throws(() => fs.lstatSync(link));
+  assert.strictEqual(fs.readFileSync(path.join(outside, 'importante.txt'), 'utf8'), 'keep');
+  fs.rmSync(dir, { recursive: true });
+});
+
 test('does not report success when some entries could not be deleted', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hakai-cli-'));
   fs.writeFileSync(path.join(dir, 'a.txt'), 'a');
