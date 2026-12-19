@@ -112,6 +112,24 @@ test('a symlink passed as root is removed without touching its target', (t) => {
   fs.rmSync(base, { recursive: true, force: true });
 });
 
+test('a symlink root with a trailing slash is removed without touching its target', (t) => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'hakai-'));
+  const outside = path.join(base, 'fora');
+  fs.mkdirSync(outside);
+  fs.writeFileSync(path.join(outside, 'importante.txt'), 'keep');
+  const link = path.join(base, 'link');
+  try {
+    fs.symlinkSync(outside, link, 'dir');
+  } catch {
+    fs.rmSync(base, { recursive: true, force: true });
+    return t.skip('symlinks not permitted on this system');
+  }
+  createDeleter({ root: link + path.sep, reporter: fakeReporter() }).run();
+  assert.strictEqual(fs.existsSync(link), false);
+  assert.strictEqual(fs.readFileSync(path.join(outside, 'importante.txt'), 'utf8'), 'keep');
+  fs.rmSync(base, { recursive: true, force: true });
+});
+
 test('does not clobber or fail on siblings named like the shortened paths', () => {
   const { base, root } = makeTree();
   const sibDir = path.join(base, 'alvo1');

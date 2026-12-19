@@ -3,9 +3,18 @@
 const fs = require('fs');
 const path = require('path');
 
+// Trailing separators make lstat follow symlinks (and rename the link target), so strip them.
+function normalizeRoot(root) {
+  const pathRoot = path.parse(root).root;
+  let end = root.length;
+  while (end > pathRoot.length && (root[end - 1] === '/' || root[end - 1] === '\\')) end -= 1;
+  return root.slice(0, end) || root;
+}
+
 function createDeleter({ root, reporter }) {
+  const normalizedRoot = normalizeRoot(String(root));
   // Absolute base: for "." or ".." the short names must still land beside the root, not inside it.
-  const base = path.resolve(root);
+  const base = path.resolve(normalizedRoot);
   let folderCounter = 0;
 
   // Never reuse a name that already exists beside the root: rename would clobber it or fail.
@@ -63,14 +72,14 @@ function createDeleter({ root, reporter }) {
 
   return {
     run() {
-      if (!fs.lstatSync(root).isDirectory()) {
-        fs.unlinkSync(root);
-        reporter.onDelete(root);
+      if (!fs.lstatSync(normalizedRoot).isDirectory()) {
+        fs.unlinkSync(normalizedRoot);
+        reporter.onDelete(normalizedRoot);
         return;
       }
-      removeDir(base, root.replace(/[\\/]+$/, '') || root);
+      removeDir(base, normalizedRoot);
     },
   };
 }
 
-module.exports = { createDeleter };
+module.exports = { createDeleter, normalizeRoot };

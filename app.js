@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 const fs = require('fs');
-const { createDeleter } = require('./src/deleter');
+const { createDeleter, normalizeRoot } = require('./src/deleter');
 const { createAnimator } = require('./src/animator');
 
 const target = process.argv[2];
@@ -10,11 +10,12 @@ if (!target) {
 }
 // Extra args mean an unquoted path with spaces; deleting only the first piece would be silent data loss.
 if (process.argv.length > 3) {
-  console.error('[HAKAI] Argumentos demais (' + (process.argv.length - 2) + '). Se o caminho tem espacos, use aspas: hakai "<caminho>"');
+  console.error('[HAKAI] Argumentos demais (' + (process.argv.length - 2) + '). Se o caminho tem espaços, use aspas: hakai "<caminho>"');
   process.exit(2);
 }
 // lstat, not existsSync: a dangling symlink is a real entry that existsSync reports as missing
-if (!fs.lstatSync(target, { throwIfNoEntry: false })) {
+const normalizedTarget = normalizeRoot(target);
+if (!fs.lstatSync(normalizedTarget, { throwIfNoEntry: false })) {
   console.error('[HAKAI] O caminho ' + target + ' não existe.');
   process.exit(1);
 }
