@@ -39,7 +39,7 @@ flowchart LR
   B -- "onError(message)" --> A
 ```
 
-For each subfolder, `src/deleter.js` renames it to `<root><n>` (a short sibling path of the target), empties it and removes it. Errors are collected and printed to stderr after the run.
+For each subfolder, `src/deleter.js` renames it to `<root><n>` (a short sibling path of the target), empties it and removes it. If an entry cannot be deleted, its folder is renamed back to the original path before the error is reported. Errors are collected and printed to stderr after the run; trailing path separators are stripped before deletion so a symlink root is unlinked instead of followed.
 
 ## Installation
 
@@ -68,12 +68,19 @@ $ hakai
 [HAKAI] Utilize `$ hakai "<caminho>"` (Não se esqueça das aspas)
 ```
 
-When the run ends it prints `[HAKAI] Exclusão concluída: <path>`; if any entry could not be deleted it prints `[HAKAI] Exclusão incompleta: <path> (N erro(s))`, lists the errors on stderr and exits 1. Hakai has no flags or environment variables.
+When the run ends it prints `[HAKAI] Exclusão concluída: <path>`; if any entry could not be deleted it prints `[HAKAI] Exclusão incompleta: <path> (N erro(s))` and lists the errors on stderr. Hakai has no flags or environment variables.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Target removed successfully. |
+| `1` | Target path does not exist, or some entries could not be deleted. |
+| `2` | Usage error: missing path or extra arguments. Nothing is deleted. |
 
 ## Known limitations
 
 - Deletion is permanent: nothing goes to the recycle bin and there is no confirmation prompt.
-- Exit code is always `0`, including when the path does not exist or an item fails to delete; failures are printed to stderr.
 - Messages are in Portuguese only.
 
 ## Development
