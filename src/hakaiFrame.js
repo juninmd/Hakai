@@ -35,7 +35,25 @@ function truncateLabel(label, cols) {
   return '…' + label.slice(label.length - (room - 1));
 }
 
-function renderFrame({ frame, cols, rows, progress, label, count }) {
+function formatElapsed(elapsedMs) {
+  if (elapsedMs < 1000) return `${Math.round(elapsedMs)}ms`;
+  return `${(elapsedMs / 1000).toFixed(1)}s`;
+}
+
+function formatRate(rate) {
+  const value = Math.max(0, rate);
+  if (value >= 1000) return `${(value / 1000).toFixed(1)}k/s`;
+  return `${value.toFixed(1)}/s`;
+}
+
+function statsSuffix({ elapsedMs, rate }) {
+  const parts = [];
+  if (Number.isFinite(elapsedMs)) parts.push(formatElapsed(Math.max(0, elapsedMs)));
+  if (Number.isFinite(rate)) parts.push(formatRate(rate));
+  return parts.length ? ` · ${parts.join(' · ')}` : '';
+}
+
+function renderFrame({ frame, cols, rows, progress, label, count, elapsedMs, rate }) {
   const sphereRows = Math.max(rows - 2, 1);
   const maxRadius = Math.max(Math.floor(Math.min((sphereRows - 1) / 2, cols / 4)), 1);
   const pulse = 1 + 0.08 * Math.sin(frame / 3);
@@ -53,7 +71,8 @@ function renderFrame({ frame, cols, rows, progress, label, count }) {
     lines.push(line);
   }
 
-  const status = `${PALETTE[4]}破壊 HAKAI${RESET} — ${count} destruído(s)`;
+  const suffix = statsSuffix({ elapsedMs, rate });
+  const status = `${PALETTE[4]}破壊 HAKAI${RESET} — ${count} destruído(s)${suffix}`;
   const target = truncateLabel(label, cols);
   const indent = target ? '  ' : '';
   lines.push(status, `${indent}${target}`);
