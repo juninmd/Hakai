@@ -24,6 +24,7 @@ On older Node.js versions, `node_modules` folders end up with very long paths. O
 
 - Removes files and folders with long paths.
 - Accepts a single file or a whole folder.
+- Refuses the disk root, your home folder, the folder you are in (and anything above them) and system folders.
 - Symbolic links are removed, never followed: the folder they point to is left untouched.
 - Hakai energy animation in the terminal, with a counter of destroyed items.
 - No animation when the output is not a terminal (pipes, logs, CI).
@@ -32,7 +33,8 @@ On older Node.js versions, `node_modules` folders end up with very long paths. O
 
 ```mermaid
 flowchart LR
-  A["app.js<br/>reads the path argument"] --> B["src/deleter.js<br/>walk, rename, unlink, rmdir"]
+  A["app.js<br/>reads the path argument"] --> G["src/guard.js<br/>refuses protected paths"]
+  G --> B["src/deleter.js<br/>walk, rename, unlink, rmdir"]
   A --> C["src/animator.js<br/>draws frames, counts items"]
   B -- "onDelete(path)" --> C
   C --> D["src/hakaiFrame.js<br/>renders one frame"]
@@ -60,6 +62,17 @@ hakai "D:\My Folder"
 ```
 
 > Use quotes when the path contains spaces. Unquoted extra arguments are rejected (exit 2) and nothing is deleted.
+
+### Protected paths
+
+A typo or an empty variable can turn a path into `/`, `~` or `..`. Hakai refuses these with exit code 2 and deletes nothing:
+
+```text
+$ hakai ..
+[HAKAI] Recusado: .. contém a pasta em que você está. Nada foi apagado.
+```
+
+To delete the folder you are in, go up one level first: `cd .. && hakai "my-folder"`.
 
 Running without a path prints the usage line (output is in Portuguese):
 

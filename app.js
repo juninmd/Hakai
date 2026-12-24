@@ -2,6 +2,7 @@
 const fs = require('fs');
 const { createDeleter, normalizeRoot } = require('./src/deleter');
 const { createAnimator } = require('./src/animator');
+const { protectedReason } = require('./src/guard');
 
 const target = process.argv[2];
 if (!target) {
@@ -18,6 +19,11 @@ const normalizedTarget = normalizeRoot(target);
 if (!fs.lstatSync(normalizedTarget, { throwIfNoEntry: false })) {
   console.error('[HAKAI] O caminho ' + target + ' não existe.');
   process.exit(1);
+}
+const reason = protectedReason(normalizedTarget);
+if (reason) {
+  console.error('[HAKAI] Recusado: ' + target + ' ' + reason + '. Nada foi apagado.');
+  process.exit(2);
 }
 
 const animator = createAnimator({ stream: process.stdout });
