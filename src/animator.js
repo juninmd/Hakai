@@ -3,7 +3,9 @@ const { renderFrame } = require('./hakaiFrame');
 
 const HIDE_CURSOR = '\x1b[?25l';
 const SHOW_CURSOR = '\x1b[?25h';
-const CLEAR_SCREEN = '\x1b[2J';
+// The alternate screen keeps what was on the terminal; leaving it brings that back.
+const ENTER_SCREEN = '\x1b[?1049h';
+const LEAVE_SCREEN = '\x1b[?1049l';
 const HOME = '\x1b[H';
 const EOL = '\x1b[K';
 const PROGRESS_HALF_LIFE = 40;
@@ -15,6 +17,13 @@ function createAnimator({ stream, fps = 30, now = Date.now }) {
   let frame = 0;
   let lastDraw = -Infinity;
   let startedAt = null;
+  let onScreen = false;
+
+  const restore = () => {
+    if (!onScreen) return;
+    onScreen = false;
+    stream.write(LEAVE_SCREEN + SHOW_CURSOR);
+  };
 
   const elapsedMs = () => {
     if (startedAt === null) return 0;
@@ -41,11 +50,12 @@ function createAnimator({ stream, fps = 30, now = Date.now }) {
     start() {
       startedAt = now();
       if (!enabled) return;
-      stream.write(HIDE_CURSOR + CLEAR_SCREEN);
-      process.on('exit', () => stream.write(SHOW_CURSOR));
+      onScreen = true;
+      stream.write(ENTER_SCREEN + HIDE_CURSOR);
+      process.on('exit', restore);
     },
-    step(label) {
-      count += 1;
+    step(label, amount = 1) {
+      count += amount;
       if (startedAt === null) startedAt = now();
       if (!enabled) return;
       const current = now();
@@ -58,9 +68,13 @@ function createAnimator({ stream, fps = 30, now = Date.now }) {
       if (startedAt === null) startedAt = now();
       if (enabled) {
         draw(1, message);
-        stream.write(SHOW_CURSOR);
+        restore();
       }
       stream.write(message + '\n');
+      return count;
+    },
+    abort() {
+      restore();
       return count;
     },
   };

@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 
 const APP = path.join(__dirname, '..', 'app.js');
 const run = (...args) => spawnSync(process.execPath, [APP, ...args], { encoding: 'utf8' });
@@ -75,4 +75,21 @@ test('rejects extra arguments without deleting anything', () => {
   assert.match(res.stderr, /Argumentos demais/);
   assert.ok(fs.existsSync(a) && fs.existsSync(b));
   fs.rmSync(base, { recursive: true });
+});
+
+// Windows has no POSIX signals: child.kill('SIGINT') ends the process without telling it.
+test('an interrupted run says so, keeps the rest and exits as the signal', { skip: process.platform === 'win32' }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hakai-cli-'));
+  for (let i = 0; i < 200; i++) fs.writeFileSync(path.join(dir, `${i}.txt`), '');
+  const preload = path.join(__dirname, 'fixtures', 'slowUnlink.js');
+  const child = spawn(process.execPath, ['-r', preload, APP, dir]);
+  let stderr = '';
+  child.stderr.on('data', (chunk) => { stderr += chunk; });
+  while (fs.readdirSync(dir).length > 190) await new Promise((resolve) => setTimeout(resolve, 5));
+  child.kill('SIGINT');
+  const code = await new Promise((resolve) => child.on('close', resolve));
+  assert.strictEqual(code, 130);
+  assert.match(stderr, /Interrompido: pelo menos \d+ item/);
+  assert.ok(fs.readdirSync(dir).length > 0);
+  fs.rmSync(dir, { recursive: true });
 });
