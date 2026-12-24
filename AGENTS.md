@@ -20,9 +20,9 @@ npm install -g hakai # install the published CLI (README)
 ## Structure
 
 - `app.js`: CLI entry (the `bin` target).
-- `src/animator.js`: draws the animation on a TTY and falls back to a plain logger otherwise. `src/hakaiFrame.js`: renders one ANSI frame. `src/deleter.js`: removes a tree, shortening deep paths first.
+- `src/animator.js`: draws the animation on a TTY and falls back to a plain logger otherwise. `src/hakaiFrame.js`: renders one ANSI frame. `src/deleter.js`: removes a tree in place, renaming only folders whose path got long.
 - `test/`: unit tests per module, `cli.test.js`, and `test/fixtures/failUnlink.js` (preload that makes `unlinkSync` fail with EACCES on `locked.txt`).
-- `docs/hakai.gif`: demo used by the README.
+- `docs/hakai.gif`: demo used by the README. `scripts/bench.js`: times the deleter on a synthetic tree.
 
 ## Conventions
 

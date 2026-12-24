@@ -168,3 +168,57 @@ test('a relative root like "." places shortened folders beside it, not inside', 
   assert.deepStrictEqual(reporter.errors, []);
   fs.rmSync(base, { recursive: true, force: true });
 });
+
+function withRename(fake, fn) {
+  const realRename = fs.renameSync;
+  const calls = [];
+  fs.renameSync = (from, to) => {
+    calls.push(from);
+    return fake(realRename, from, to);
+  };
+  try {
+    fn();
+  } finally {
+    fs.renameSync = realRename;
+  }
+  return calls;
+}
+
+function makeLongTree() {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'hakai-'));
+  const root = path.join(base, 'alvo');
+  const deep = path.join(root, ...Array.from({ length: 6 }, (_, i) => String(i).repeat(60)));
+  fs.mkdirSync(deep, { recursive: true });
+  fs.writeFileSync(path.join(deep, 'fundo.txt'), 'x');
+  return { base, root, deep };
+}
+
+test('deletes folders with short paths in place, without renaming them', () => {
+  const { base, root } = makeTree();
+  const reporter = fakeReporter();
+  const renamed = withRename((real, from, to) => real(from, to), () => createDeleter({ root, reporter }).run());
+  assert.deepStrictEqual(renamed, []);
+  assert.ok(reporter.deleted.includes(`${root}/sub/deep/b.txt`), reporter.deleted.join('\n'));
+  assert.strictEqual(fs.existsSync(root), false);
+  fs.rmSync(base, { recursive: true, force: true });
+});
+
+test('shortens only the folders whose path got long, and reports the original path', () => {
+  const { base, root, deep } = makeLongTree();
+  const reporter = fakeReporter();
+  const renamed = withRename((real, from, to) => real(from, to), () => createDeleter({ root, reporter }).run());
+  assert.ok(renamed.length > 0 && renamed.length < 6, `renamed ${renamed.length} of 6`);
+  assert.ok(reporter.deleted.map(path.normalize).includes(path.join(deep, 'fundo.txt')), reporter.deleted.join('\n'));
+  assert.deepStrictEqual(reporter.errors, []);
+  assert.deepStrictEqual(fs.readdirSync(base), []);
+  fs.rmSync(base, { recursive: true, force: true });
+});
+
+test('still deletes a long path when it cannot be renamed', () => {
+  const { base, root } = makeLongTree();
+  const reporter = fakeReporter();
+  withRename(() => { throw new Error('EXDEV: fake'); }, () => createDeleter({ root, reporter }).run());
+  assert.deepStrictEqual(reporter.errors, []);
+  assert.deepStrictEqual(fs.readdirSync(base), []);
+  fs.rmSync(base, { recursive: true, force: true });
+});

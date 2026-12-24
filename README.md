@@ -18,7 +18,7 @@
 
 ## Why it exists
 
-On older Node.js versions, `node_modules` folders end up with very long paths. On Windows, the system refuses to delete them. Hakai works around this by renaming subfolders to shorter paths before removing them.
+On older Node.js versions, `node_modules` folders end up with very long paths. On Windows, the system refuses to delete them. Hakai works around this by renaming deep subfolders to shorter paths before removing them.
 
 ## Features
 
@@ -39,7 +39,7 @@ flowchart LR
   B -- "onError(message)" --> A
 ```
 
-For each subfolder, `src/deleter.js` renames it to `<root><n>` (a short sibling path of the target), empties it and removes it. If an entry cannot be deleted, its folder is renamed back to the original path before the error is reported. Errors are collected and printed to stderr after the run; trailing path separators are stripped before deletion so a symlink root is unlinked instead of followed.
+`src/deleter.js` deletes in place. Only a folder whose path passes 200 characters is first renamed to `<root><n>`, a short sibling of the target, so the paths below it stay short. If an entry cannot be deleted, a renamed folder goes back to its original path before the error is reported. Errors are collected and printed to stderr after the run; trailing path separators are stripped before deletion so a symlink root is unlinked instead of followed.
 
 ## Installation
 
@@ -86,7 +86,8 @@ When the run ends it prints `[HAKAI] Exclusão concluída: <path>`; if any entry
 ## Development
 
 ```bash
-npm test
+npm test                 # unit and CLI tests
+node scripts/bench.js    # time the deletion of 24,001 synthetic items in a temp folder
 ```
 
 Tests use `node:test`, which ships with Node.js 18 or later.
