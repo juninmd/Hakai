@@ -3,7 +3,7 @@ const fs = require('fs');
 const { version } = require('./package.json');
 const { parseArgs, HELP } = require('./src/args');
 const { preview, describe } = require('./src/preview');
-const { createDeleter, normalizeRoot } = require('./src/deleter');
+const { normalizeRoot } = require('./src/deleter');
 const { createAnimator } = require('./src/animator');
 const { protectedReason } = require('./src/guard');
 
@@ -45,21 +45,35 @@ if (options.dryRun) {
   process.exit(totals.errors.length ? 1 : 0);
 }
 
+const { startDeletion } = require('./src/deleteWorker');
 const animator = createAnimator({ stream: process.stdout });
 const errors = [];
-const reporter = {
-  onDelete: (path) => animator.step(path),
-  onError: (message) => errors.push(message),
-};
+
+// 128 + signal number, as shells report it
+const SIGNALS = { SIGINT: 130, SIGTERM: 143 };
+for (const [signal, code] of Object.entries(SIGNALS)) {
+  process.on(signal, () => {
+    const count = animator.abort();
+    console.error('[HAKAI] Interrompido: pelo menos ' + count + ' item(ns) já apagado(s), o restante continua no disco.');
+    process.exit(code);
+  });
+}
 
 animator.start();
-try {
-  createDeleter({ root: target, reporter }).run();
-} catch (e) {
-  errors.push(e.message);
-}
-animator.finish(errors.length
-  ? '[HAKAI] Exclusão incompleta: ' + target + ' (' + errors.length + ' erro(s))'
-  : '[HAKAI] Exclusão concluída: ' + target);
-errors.forEach((message) => console.error(message));
-if (errors.length) process.exitCode = 1;
+const worker = startDeletion(target);
+let done = false;
+worker.on('message', (batch) => {
+  if (batch.deleted) animator.step(batch.label, batch.deleted);
+  batch.errors.forEach((message) => errors.push(message));
+  done = batch.done;
+});
+worker.on('error', (e) => errors.push(e.message));
+worker.on('exit', () => {
+  // Never report success for a worker that died halfway
+  if (!done && !errors.length) errors.push('A exclusão parou antes do fim.');
+  animator.finish(errors.length
+    ? '[HAKAI] Exclusão incompleta: ' + target + ' (' + errors.length + ' erro(s))'
+    : '[HAKAI] Exclusão concluída: ' + target);
+  errors.forEach((message) => console.error(message));
+  if (errors.length) process.exitCode = 1;
+});

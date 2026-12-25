@@ -66,13 +66,31 @@ test('TTY finish includes final telemetry and clamps a backwards clock', () => {
   assert.match(frame, /1 destruído\(s\) · 0ms · 0\.0\/s/);
 });
 
-test('finish on TTY draws a final frame and restores the cursor', () => {
+test('start on TTY uses the alternate screen, so what was on the terminal is not erased', () => {
+  const stream = fakeStream(true);
+  createAnimator({ stream }).start();
+  assert.strictEqual(stream.chunks[0], '\x1b[?1049h\x1b[?25l');
+  assert.doesNotMatch(stream.chunks.join(''), /\x1b\[2J/);
+});
+
+test('abort restores the terminal once and draws nothing more', () => {
+  const stream = fakeStream(true);
+  const animator = createAnimator({ stream });
+  animator.start();
+  animator.step('a', 5);
+  const before = stream.chunks.length;
+  assert.strictEqual(animator.abort(), 5);
+  animator.abort();
+  assert.deepStrictEqual(stream.chunks.slice(before), ['\x1b[?1049l\x1b[?25h']);
+});
+
+test('finish on TTY draws a final frame and leaves the screen before the message', () => {
   const stream = fakeStream(true);
   const animator = createAnimator({ stream });
   animator.start();
   animator.finish('bye');
   const last = stream.chunks.slice(-3);
   assert.match(last[0], /HAKAI/);
-  assert.strictEqual(last[1], '\x1b[?25h');
+  assert.strictEqual(last[1], '\x1b[?1049l\x1b[?25h');
   assert.strictEqual(last[2], 'bye\n');
 });
