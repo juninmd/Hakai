@@ -5,6 +5,7 @@ const { parseArgs, HELP } = require('./src/args');
 const { preview, describe } = require('./src/preview');
 const { createDeleter, normalizeRoot } = require('./src/deleter');
 const { createAnimator } = require('./src/animator');
+const { protectedReason } = require('./src/guard');
 
 const options = parseArgs(process.argv.slice(2));
 if (options.help || options.version) {
@@ -30,6 +31,11 @@ const normalizedTarget = normalizeRoot(target);
 if (!fs.lstatSync(normalizedTarget, { throwIfNoEntry: false })) {
   console.error('[HAKAI] O caminho ' + target + ' não existe.');
   process.exit(1);
+}
+const reason = protectedReason(normalizedTarget);
+if (reason) {
+  console.error('[HAKAI] Recusado: ' + target + ' ' + reason + '. Nada foi apagado.');
+  process.exit(2);
 }
 
 if (options.dryRun) {
