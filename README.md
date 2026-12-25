@@ -24,15 +24,18 @@ On older Node.js versions, `node_modules` folders end up with very long paths. O
 
 - Removes files and folders with long paths.
 - Accepts a single file or a whole folder.
+- Refuses the disk root, your home folder, the folder you are in (and anything above them) and system folders.
 - Symbolic links are removed, never followed: the folder they point to is left untouched.
 - Hakai energy animation in the terminal, with a counter of destroyed items.
+- `--dry-run` shows what would go, without touching anything.
 - No animation when the output is not a terminal (pipes, logs, CI).
 
 ## How it works
 
 ```mermaid
 flowchart LR
-  A["app.js<br/>reads the path argument"] --> B["src/deleter.js<br/>walk, rename, unlink, rmdir"]
+  A["app.js<br/>reads the path argument"] --> G["src/guard.js<br/>refuses protected paths"]
+  G --> B["src/deleter.js<br/>walk, rename, unlink, rmdir"]
   A --> C["src/animator.js<br/>draws frames, counts items"]
   B -- "onDelete(path)" --> C
   C --> D["src/hakaiFrame.js<br/>renders one frame"]
@@ -61,6 +64,17 @@ hakai "D:\My Folder"
 
 > Use quotes when the path contains spaces. Unquoted extra arguments are rejected (exit 2) and nothing is deleted.
 
+### Protected paths
+
+A typo or an empty variable can turn a path into `/`, `~` or `..`. Hakai refuses these with exit code 2 and deletes nothing:
+
+```text
+$ hakai ..
+[HAKAI] Recusado: .. contém a pasta em que você está. Nada foi apagado.
+```
+
+To delete the folder you are in, go up one level first: `cd .. && hakai "my-folder"`.
+
 Running without a path prints the usage line (output is in Portuguese):
 
 ```text
@@ -68,19 +82,42 @@ $ hakai
 [HAKAI] Utilize `$ hakai "<caminho>"` (Não se esqueça das aspas)
 ```
 
-When the run ends it prints `[HAKAI] Exclusão concluída: <path>`; if any entry could not be deleted it prints `[HAKAI] Exclusão incompleta: <path> (N erro(s))` and lists the errors on stderr. Hakai has no flags or environment variables.
+When the run ends it prints `[HAKAI] Exclusão concluída: <path>`; if any entry could not be deleted it prints `[HAKAI] Exclusão incompleta: <path> (N erro(s))` and lists the errors on stderr. Hakai reads no environment variables.
+
+## Options
+
+| Option | What it does |
+| --- | --- |
+| `-n`, `--dry-run` | Counts files, folders and size, lists the 10 largest files, and deletes nothing. |
+| `-h`, `--help` | Prints the usage, the options and the exit codes. |
+| `-v`, `--version` | Prints the version. |
+
+Look before you delete:
+
+```text
+$ hakai node_modules --dry-run
+[HAKAI] Simulação: node_modules
+  3 arquivos, 3 pastas, 2.4 MB
+  Maiores arquivos:
+      2.0 MB  node_modules/big/dist/bundle.js
+    390.6 KB  node_modules/big/index.js
+        12 B  node_modules/a.js
+Nada foi apagado.
+```
+
+An unknown option stops with exit code 2 instead of being read as a path. For a name that starts with `-`, write `hakai "./-name"`.
 
 ## Exit codes
 
 | Code | Meaning |
 | --- | --- |
-| `0` | Target removed successfully. |
+| `0` | Target removed successfully, or `--dry-run`, `--help` or `--version` finished. |
 | `1` | Target path does not exist, or some entries could not be deleted. |
-| `2` | Usage error: missing path or extra arguments. Nothing is deleted. |
+| `2` | Usage error: missing path, extra arguments or unknown option. Nothing is deleted. |
 
 ## Known limitations
 
-- Deletion is permanent: nothing goes to the recycle bin and there is no confirmation prompt.
+- Deletion is permanent: nothing goes to the recycle bin and there is no confirmation prompt. Use `--dry-run` to check first.
 - Messages are in Portuguese only.
 
 ## Development

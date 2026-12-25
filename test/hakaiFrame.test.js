@@ -32,6 +32,26 @@ test('renderFrame leaves a short label unchanged', () => {
   assert.strictEqual(lines[lines.length - 1], '  node_modules');
 });
 
+test('renderFrame shows elapsed time and rate when provided', () => {
+  const lines = renderFrame({ ...base, elapsedMs: 2500, rate: 4.26 });
+  assert.match(lines[lines.length - 2], /3 destruído\(s\) · 2\.5s · 4\.3\/s$/);
+});
+
+test('renderFrame formats sub-second elapsed time in milliseconds', () => {
+  const lines = renderFrame({ ...base, elapsedMs: 42, rate: 0 });
+  assert.match(lines[lines.length - 2], / · 42ms · 0\.0\/s$/);
+});
+
+test('renderFrame compacts high deletion rates to thousands per second', () => {
+  const lines = renderFrame({ ...base, elapsedMs: 89, rate: 44955.1 });
+  assert.match(lines[lines.length - 2], / · 89ms · 45\.0k\/s$/);
+});
+
+test('renderFrame omits stats suffix when no telemetry is provided', () => {
+  const lines = renderFrame(base);
+  assert.match(lines[lines.length - 2], /3 destruído\(s\)$/);
+});
+
 test('renderFrame grows the sphere as progress increases', () => {
   const filled = (progress) =>
     renderFrame({ ...base, progress })

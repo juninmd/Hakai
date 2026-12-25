@@ -41,6 +41,31 @@ test('TTY stream draws frames throttled by the clock', () => {
   assert.strictEqual(stream.chunks.length - before, 2);
 });
 
+test('TTY frames show elapsed time and deletion rate from the clock', () => {
+  const stream = fakeStream(true);
+  let clock = 0;
+  const animator = createAnimator({ stream, fps: 10, now: () => clock });
+  animator.start();
+  clock = 2000;
+  animator.step('a');
+  clock = 4000;
+  animator.step('b');
+  const frame = stream.chunks[stream.chunks.length - 1];
+  assert.match(frame, /2 destruído\(s\) · 4\.0s · 0\.5\/s/);
+});
+
+test('TTY finish includes final telemetry and clamps a backwards clock', () => {
+  const stream = fakeStream(true);
+  let clock = 5000;
+  const animator = createAnimator({ stream, fps: 10, now: () => clock });
+  animator.start();
+  animator.step('a');
+  clock = 1000;
+  animator.finish('done');
+  const frame = stream.chunks[stream.chunks.length - 3];
+  assert.match(frame, /1 destruído\(s\) · 0ms · 0\.0\/s/);
+});
+
 test('finish on TTY draws a final frame and restores the cursor', () => {
   const stream = fakeStream(true);
   const animator = createAnimator({ stream });

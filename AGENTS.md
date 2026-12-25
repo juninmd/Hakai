@@ -19,10 +19,11 @@ npm install -g hakai # install the published CLI (README)
 
 ## Structure
 
-- `app.js`: CLI entry (the `bin` target).
+- `app.js`: CLI entry (the `bin` target). `src/args.js`: options and help text. `src/preview.js`: read-only walk behind `--dry-run`.
 - `src/animator.js`: draws the animation on a TTY and falls back to a plain logger otherwise. `src/hakaiFrame.js`: renders one ANSI frame. `src/deleter.js`: removes a tree in place, renaming only folders whose path got long.
 - `test/`: unit tests per module, `cli.test.js`, and `test/fixtures/failUnlink.js` (preload that makes `unlinkSync` fail with EACCES on `locked.txt`).
 - `docs/hakai.gif`: demo used by the README. `scripts/bench.js`: times the deleter on a synthetic tree.
+- `src/guard.js`: refuses protected targets (disk root, home, current folder, system folders) before anything is touched.
 
 ## Conventions
 
@@ -45,4 +46,5 @@ npm install -g hakai # install the published CLI (README)
 ## Gotchas
 
 - `deleter.js` is destructive. It uses `lstat`, so symlinks are unlinked and never followed. Keep that behavior.
+- Test the refusal of protected paths through `protectedReason` or with a fake `HOME` in a temp dir, never by pointing the CLI at a real one.
 - `test/fixtures/failUnlink.js` patches `fs` for tests only. Keep it out of `src/`.
