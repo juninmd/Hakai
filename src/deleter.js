@@ -1,7 +1,10 @@
-// Removes a file or directory tree, shortening deep paths by renaming subfolders to siblings first.
-// Uses lstat so symlinks are unlinked, never followed (following would delete the link target's contents).
+// Removes a file or directory tree. Only folders whose path got long are renamed to a short sibling first.
+// Reads the entry type without following links, so symlinks are unlinked, never followed (following would delete the link target's contents).
 const fs = require('fs');
 const path = require('path');
+
+// Windows refuses folder paths above 248 characters: shorten before that, leaving room for the file names.
+const MAX_FOLDER_PATH = 200;
 
 // Trailing separators make lstat follow symlinks (and rename the link target), so strip them.
 function normalizeRoot(root) {
@@ -36,38 +39,52 @@ function createDeleter({ root, reporter }) {
     }
   }
 
+  // Renaming every folder would double the work and, if the run is interrupted, leave them scattered beside the root.
+  function shorten(dirPath) {
+    if (dirPath.length <= MAX_FOLDER_PATH) return dirPath;
+    const shortPath = nextShortPath();
+    try {
+      fs.renameSync(dirPath, shortPath);
+      return shortPath;
+    } catch {
+      return dirPath; // read-only parent or another disk: the long path may still work
+    }
+  }
+
+  // Put what could not be deleted back where the user expects it, not in a sibling like "alvo3".
+  function restore(shortPath, dirPath, shownPath, error) {
+    try {
+      if (shortPath !== dirPath) fs.renameSync(shortPath, dirPath);
+      error.message += ` (mantido em: ${shownPath})`;
+    } catch {
+      error.message += ` (origem: ${shownPath}, atual: ${shortPath})`;
+    }
+  }
+
   // shownPath is where the user sees the folder; dirPath may be a shortened sibling while deleting.
   function removeDir(dirPath, shownPath = dirPath) {
-    for (const name of fs.readdirSync(dirPath)) {
-      const child = dirPath + '/' + name;
-      const shownChild = shownPath + '/' + name;
+    for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+      const child = dirPath + '/' + entry.name;
+      const shownChild = shownPath + '/' + entry.name;
       try {
-        if (!fs.lstatSync(child).isDirectory()) {
+        if (!entry.isDirectory()) {
           fs.unlinkSync(child);
-          reporter.onDelete(child);
-        } else {
-          const shortPath = nextShortPath();
-          fs.renameSync(child, shortPath);
-          try {
-            removeDir(shortPath, shownChild);
-          } catch (e) {
-            // Put what could not be deleted back where the user expects it, not in a sibling like "alvo3".
-            try {
-              fs.renameSync(shortPath, child);
-            } catch {
-              e.message += ` (origem: ${shownChild}, atual: ${shortPath})`;
-              throw e;
-            }
-            e.message += ` (mantido em: ${shownChild})`;
-            throw e;
-          }
+          reporter.onDelete(shownChild);
+          continue;
+        }
+        const shortPath = shorten(child);
+        try {
+          removeDir(shortPath, shownChild);
+        } catch (e) {
+          restore(shortPath, child, shownChild, e);
+          throw e;
         }
       } catch (e) {
         reporter.onError(e.message);
       }
     }
     fs.rmdirSync(dirPath);
-    reporter.onDelete(dirPath);
+    reporter.onDelete(shownPath);
   }
 
   return {
