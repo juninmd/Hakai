@@ -11,6 +11,13 @@
   "bin": {
     "hakai": "app.js"
   },
+  "files": [
+    "app.js",
+    "src"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "test": "node --test \"test/**/*.test.js\""
   }
