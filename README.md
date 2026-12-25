@@ -49,7 +49,7 @@ npx github:juninmd/Hakai "D:\My Folder"
 ```
 
 > [!WARNING]
-> Do not use `npm install -g hakai` or `npx hakai`. The version on npm is still `1.0.0`, from 2022, and it follows symbolic links: it deletes the files of the folder the link points to, even outside the target. This repository only removes the link.
+> Do not use `npm install -g hakai` or `npx hakai`. The version on npm is still `1.0.0`, from 2018, and it follows symbolic links: it deletes the files of the folder the link points to, even outside the target. This repository only removes the link.
 
 Hakai runs on Node.js; the test suite needs Node.js 18 or later.
 
