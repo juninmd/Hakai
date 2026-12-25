@@ -11,11 +11,11 @@ Hakai: CLI in Node that deletes directories with a visual animation ("utilitári
 ## Commands
 
 ```bash
-npm install
-npm test             # node --test "test/**/*.test.js"
-node app.js        # run the CLI from source
-npm install -g hakai # install the published CLI (README)
+npm test                      # node --test "test/**/*.test.js"; there is nothing to install first
+node app.js "<temp folder>"   # run the CLI from source. It deletes for real: only on a folder made by mktemp
 ```
+
+The npm package is `1.0.0` from 2022, older than this code and unsafe with symlinks. Do not document or run `npx hakai`.
 
 ## Structure
 

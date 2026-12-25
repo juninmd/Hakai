@@ -1,7 +1,7 @@
 <h1 align="center">Hakai 破壊</h1>
 
 <p align="center">
-  <img src="docs/hakai.gif" alt="Hakai animation in the terminal" width="720">
+  <img src="docs/hakai.gif" alt="Hakai deleting a node_modules folder with 75,001 items in a terminal, with the counter, the elapsed time and the rate" width="720">
 </p>
 
 <p align="center">
@@ -10,8 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/juninmd/Hakai/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/juninmd/Hakai/validate.yml?branch=master&style=flat-square&label=build" alt="Build status of the Validate workflow"></a>
-  <a href="https://www.npmjs.com/package/hakai"><img src="https://img.shields.io/npm/v/hakai?style=flat-square" alt="Latest version on npm"></a>
-  <a href="package.json"><img src="https://img.shields.io/npm/l/hakai?style=flat-square" alt="License: MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
 </p>
 
 ---
@@ -44,12 +43,13 @@ For each subfolder, `src/deleter.js` renames it to `<root><n>` (a short sibling 
 ## Installation
 
 ```bash
-yarn global add hakai
-# or
-npm install -g hakai
+npm install -g github:juninmd/Hakai
 # or, without installing
-npx hakai "D:\My Folder"
+npx github:juninmd/Hakai "D:\My Folder"
 ```
+
+> [!WARNING]
+> Do not use `npm install -g hakai` or `npx hakai`. The version on npm is still `1.0.0`, from 2022, and it follows symbolic links: it deletes the files of the folder the link points to, even outside the target. This repository only removes the link.
 
 Hakai runs on Node.js; the test suite needs Node.js 18 or later.
 
@@ -93,7 +93,7 @@ Tests use `node:test`, which ships with Node.js 18 or later.
 
 ## License
 
-MIT, as declared in [`package.json`](package.json).
+[MIT](LICENSE).
 
 ---
 
