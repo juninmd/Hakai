@@ -54,7 +54,7 @@ npx github:juninmd/Hakai "D:\My Folder"
 > [!WARNING]
 > Do not use `npm install -g hakai` or `npx hakai`. The version on npm is still `1.0.0`, from 2018, and it follows symbolic links: it deletes the files of the folder the link points to, even outside the target. This repository only removes the link.
 
-Hakai runs on Node.js; the test suite needs Node.js 18 or later.
+Hakai runs on Node.js; the test suite needs Node.js 22 or later.
 
 ## Usage
 
@@ -127,7 +127,7 @@ npm test                 # unit and CLI tests
 node scripts/bench.js    # time the deletion of 24,001 synthetic items in a temp folder
 ```
 
-Tests use `node:test`, which ships with Node.js 18 or later.
+Tests use `node:test`, which ships with Node.js 22 or later (Node 18 and 20 are end of life).
 
 ## License
 
